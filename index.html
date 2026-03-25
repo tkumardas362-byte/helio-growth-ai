@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelioGrowthAI Lite Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e27;
+            --bg-panel: rgba(255, 255, 255, 0.05);
+            --bg-panel-hover: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #4f46e5;
+            --accent-primary-hover: #6366f1;
+            --accent-cyan: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border-glow: rgba(79, 70, 229, 0.3);
+            --sidebar-width: 260px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 15% 50%, rgba(79, 70, 229, 0.15), transparent 25%),
+                              radial-gradient(circle at 85% 30%, rgba(6, 182, 212, 0.15), transparent 25%);
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Utility Classes */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+            border: none;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--accent-primary-hover), #22d3ee);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-success { background: var(--success); border:none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); }
+        .btn-success:hover { background: #059669; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5); transform: translateY(-2px); }
+
+        .hidden { display: none !important; }
+
+        /* Forms */
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
+        .form-control {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+        
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.1);
+        }
+        .badge-indian { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-intl { background: rgba(6, 182, 212, 0.2); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.3); }
+        .badge-high { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+        /* Loader */
+        .loader {
+            width: 48px; height: 48px;
+            border: 5px solid rgba(255,255,255,0.1);
+            border-bottom-color: var(--accent-primary);
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Tables */
+        .table-container { width: 100%; overflow-x: auto; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.1); }
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .data-table th { background: rgba(0,0,0,0.3); padding: 12px 16px; font-weight: 500; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; }
+        .data-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; white-space: nowrap; }
+        .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+        .btn-icon { background: rgba(255,255,255,0.1); border:none; padding: 6px; border-radius: 4px; color: white; cursor: pointer; transition: 0.2s; display: inline-flex; text-decoration: none; }
+        .btn-icon:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+        
+        select.status-select { background: rgba(0,0,0,0.3); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 4px; outline: none; }
+
+        /* Progress Bars */
+        .progress-container { width: 100%; background: rgba(255,255,255,0.1); border-radius: 8px; height: 16px; overflow: hidden; margin-top: 8px; }
+        .progress-bar { height: 100%; transition: width 1s ease; }
+        .progress-score { float: right; font-weight: bold; font-family: 'Outfit'; }
+
+        /* Kanban */
+        .kanban-board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; height: calc(100vh - 180px); }
+        .kanban-col { min-width: 280px; width: 280px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; display: flex; flex-direction: column; }
+        .kanban-header { padding: 16px; font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .kanban-body { padding: 16px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .kanban-card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 16px; cursor: grab; transition: transform 0.2s; }
+        .kanban-card:hover { transform: translateY(-2px); border-color: var(--accent-primary); }
+        .kanban-card:active { cursor: grabbing; }
+
+        /* Layout */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 14, 39, 0.8);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.4rem;
+            background: linear-gradient(to right, #fff, var(--accent-cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            padding: 20px 12px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-muted);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .nav-item:hover {
+            color: var(--text-main);
+            background: var(--bg-panel-hover);
+        }
+
+        .nav-item.active {
+            color: white;
+            background: linear-gradient(90deg, rgba(79, 70, 229, 0.2), transparent);
+            border-left: 3px solid var(--accent-primary);
+        }
+
+        .main-content {
+            flex: 1;
+            height: 100vh;
+            overflow-y: auto;
+            padding: 32px;
+            position: relative;
+        }
+
+        .section-header {
+            margin-bottom: 32px;
+        }
+
+        .section-header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .section-header p {
+            color: var(--text-muted);
+        }
+
+        /* Dashboard Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-cyan));
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Content Sections container */
+        .content-section {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2 style="font-size: 1.2rem;"><img src="helio-logo.png" alt="Logo" style="height: 28px; border-radius: 6px;"> HelioGrowthAI</h2>
+        </div>
+        <nav class="nav-links">
+            <div class="nav-item active" data-target="dashboard">
+                <span>📊</span> Dashboard
+            </div>
+            <div class="nav-item" data-target="discovery">
+                <span>🔍</span> Lead Discovery
+            </div>
+            <div class="nav-item" data-target="database">
+                <span>🗂️</span> Leads Database
+            </div>
+            <div class="nav-item" data-target="analysis">
+                <span>🧠</span> Business Analysis
+            </div>
+            <div class="nav-item" data-target="outreach">
+                <span>✉️</span> AI Outreach
+            </div>
+            <div class="nav-item" data-target="crm">
+                <span>💼</span> CRM Pipeline
+            </div>
+            <div class="nav-item" data-target="analytics">
+                <span>📈</span> Analytics
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section">
+            <div class="section-header">
+                <h1>Dashboard overview</h1>
+                <p>Welcome to HelioGrowthAI Lite Engine. Here's your mission status.</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card glass-panel">
+                    <div class="stat-label">Total Leads Found</div>
+                    <div class="stat-value" id="stat-total-leads">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="--accent-primary: var(--warning);">
+                    <div class="stat-label">Leads Contacted</div>
+                    <div class="stat-value" id="stat-contacted">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="--accent-primary: var(--accent-cyan);">
+                    <div class="stat-label">Replies Received</div>
+                    <div class="stat-value" id="stat-replied">0</div>
+                </div>
+                <div class="stat-card glass-panel" style="--accent-primary: var(--success);">
+                    <div class="stat-label">Clients Closed</div>
+                    <div class="stat-value" id="stat-closed">0</div>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 32px; margin-top: 40px;">
+                <!-- Quick Actions / Discovery prompt -->
+                <div class="glass-panel" style="padding: 32px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <div style="font-size: 3rem; margin-bottom: 16px;">🚀</div>
+                    <h2 style="margin-bottom: 16px;">Ready to dominate your niche?</h2>
+                    <p style="color: var(--text-muted); margin-bottom: 24px; max-width: 400px;">Find high-intent local businesses, instantly analyze their weakness, and close them with AI outreach.</p>
+                    <button class="btn btn-primary" onclick="switchTab('discovery')" style="padding: 14px 32px; font-size: 1.1rem;">
+                        <span>🔍</span> Start Lead Discovery
+                    </button>
+                </div>
+
+                <!-- Smart Follow-up Reminders -->
+                <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column;">
+                    <h3 style="margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                        <span>⏰</span> Follow-Up Action Required
+                    </h3>
+                    <div id="dash-followups" style="flex: 1; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; max-height: 250px;">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Other sections placeholders -->
+        <section id="discovery" class="content-section hidden">
+            <div class="section-header">
+                <h1>Lead Discovery Engine</h1>
+                <p>Find new, high-converting prospects from Google Maps.</p>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 32px;">
+                <!-- Search Form -->
+                <div class="glass-panel" style="padding: 24px; height: fit-content;">
+                    <h3 style="margin-bottom: 24px; display: flex; align-items: center; gap: 8px;">
+                        <span>🎯</span> Target Parameters
+                    </h3>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Target Niche</label>
+                        <input type="text" id="disc-niche" class="form-control" placeholder="e.g. Dentists, Real Estate, Plumbers" value="Dentists">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Location (City/Country)</label>
+                        <input type="text" id="disc-location" class="form-control" placeholder="e.g. Mumbai, India or London, UK" value="Mumbai, India">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Number of Leads</label>
+                        <select id="disc-count" class="form-control">
+                            <option value="5">5 Leads (Quick Sample)</option>
+                            <option value="10" selected>10 Leads (Standard)</option>
+                            <option value="25">25 Leads (Deep Scan)</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="startDiscovery()" style="width: 100%; justify-content: center; padding: 14px; margin-top: 16px;">
+                        <span id="disc-btn-icon">🔍</span> <span id="disc-btn-text">Start Discovery Engine</span>
+                    </button>
+                </div>
+
+                <!-- Results Area -->
+                <div class="glass-panel" style="padding: 24px; min-height: 400px; display: flex; flex-direction: column;">
+                    <h3 style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Results Stream</span>
+                        <button class="btn btn-success hidden" id="save-leads-btn" onclick="saveDiscoveredLeads()">
+                            <span>💾</span> Save All to Database
+                        </button>
+                    </h3>
+                    
+                    <div id="discovery-status" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 16px; opacity: 0.5;">🌍</div>
+                        <p>Enter parameters and ignite the engine to find local businesses.</p>
+                    </div>
+                    
+                    <div id="discovery-loader" class="hidden" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;">
+                        <span class="loader"></span>
+                        <p id="loader-text" style="color: var(--accent-cyan); font-family: 'Outfit'; font-weight: 500;">Initializing scan...</p>
+                    </div>
+                    
+                    <div id="discovery-results" class="hidden" style="display: flex; flex-direction: column; gap: 16px; max-height: 500px; overflow-y: auto; padding-right: 8px;">
+                        <!-- Lead Cards injected here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="database" class="content-section hidden">
+            <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h1>Leads Database</h1>
+                    <p>Manage, unearth, and contact your collected leads.</p>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn" onclick="renderTable()"><span>🔄</span> Refresh</button>
+                    <button class="btn btn-primary" onclick="exportToCSV()"><span>📥</span> Export CSV</button>
+                </div>
+            </div>
+
+            <div class="glass-panel" style="padding: 24px; display: flex; flex-direction: column; height: calc(100vh - 200px);">
+                <div style="display: flex; gap: 16px; margin-bottom: 16px;">
+                    <input type="text" id="db-search" class="form-control" placeholder="Search company name..." oninput="renderTable()" style="max-width: 300px;">
+                    <select id="db-filter-status" class="form-control" onchange="renderTable()" style="max-width: 200px;">
+                        <option value="All">All Statuses</option>
+                        <option value="New Lead">New Lead</option>
+                        <option value="Contacted">Contacted</option>
+                        <option value="Replied">Replied</option>
+                        <option value="Client Closed">Client Closed</option>
+                    </select>
+                </div>
+                
+                <div class="table-container" style="flex: 1;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Contact</th>
+                                <th>Social</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="db-tbody">
+                            <!-- Rows injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="analysis" class="content-section hidden">
+            <div class="section-header">
+                <h1>Business Analysis & Audit</h1>
+                <p>Generate deep insights and trust scores for your leads to use in outreach.</p>
+            </div>
+            
+            <div id="no-analysis-state" style="text-align: center; color: var(--text-muted); padding: 48px;">
+                <div style="font-size: 3rem; margin-bottom: 16px;">🔍</div>
+                <h3>No lead selected for analysis</h3>
+                <p>Go to the Leads Database and click 'Analyze' on a lead to generate an audit report.</p>
+                <button class="btn btn-primary" style="margin-top: 16px;" onclick="switchTab('database')">Go to Database</button>
+            </div>
+
+            <div id="analysis-content" class="hidden" style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+                <!-- Audit Report -->
+                <div class="glass-panel" style="padding: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; margin-bottom: 24px;">
+                        <h2 id="an-company-name" style="color: var(--accent-cyan);">Company Name</h2>
+                        <span id="an-badge"></span>
+                    </div>
+
+                    <div style="margin-bottom: 24px;">
+                        <div style="margin-bottom: 16px;">
+                            <div>Website Score <span class="progress-score" id="score-web-val">0/100</span></div>
+                            <div class="progress-container"><div class="progress-bar" id="score-web-bar" style="width: 0%; background: var(--accent-primary);"></div></div>
+                        </div>
+                        <div style="margin-bottom: 16px;">
+                            <div>Trust Score (Reviews) <span class="progress-score" id="score-trust-val">0/100</span></div>
+                            <div class="progress-container"><div class="progress-bar" id="score-trust-bar" style="width: 0%; background: var(--success);"></div></div>
+                        </div>
+                        <div style="margin-bottom: 16px;">
+                            <div>Visibility Score (Socials) <span class="progress-score" id="score-vis-val">0/100</span></div>
+                            <div class="progress-container"><div class="progress-bar" id="score-vis-bar" style="width: 0%; background: var(--warning);"></div></div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 16px; border-radius: 8px;">
+                        <h4 style="color: var(--error); margin-bottom: 8px;">⚠️ Critical Issues Detected</h4>
+                        <ul id="an-issues-list" style="padding-left: 20px; font-size: 0.9rem; color: #fca5a5; line-height: 1.6;">
+                            <!-- Issues -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Action Panel -->
+                <div style="display: flex; flex-direction: column; gap: 24px;">
+                    <div class="glass-panel" style="padding: 24px; text-align: center;">
+                        <h3 style="margin-bottom: 8px;">Estimated Monthly Leads Lost</h3>
+                        <div id="an-leads-lost" style="font-size: 4rem; font-family: 'Outfit'; font-weight: 700; color: var(--error); text-shadow: 0 0 20px rgba(239,68,68,0.4);">
+                            0
+                        </div>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Due to poor online presence & trust signals</p>
+                    </div>
+
+                    <div class="glass-panel" style="padding: 24px; flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center;">
+                        <h3 style="margin-bottom: 16px;">Ready to pitch them?</h3>
+                        <p style="color: var(--text-muted); margin-bottom: 24px;">Use these audit insights to instantly write a high-converting personalized message.</p>
+                        <button class="btn btn-primary" onclick="generateOutreach()" style="padding: 16px; font-size: 1.1rem; justify-content: center;">
+                            <span>✍️</span> Generate AI Outreach
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="outreach" class="content-section hidden">
+            <div class="section-header">
+                <h1>AI Outreach Generator</h1>
+                <p>Personalized, high-converting messages across Email, WhatsApp, and LinkedIn.</p>
+            </div>
+            
+            <div id="no-outreach-state" style="text-align: center; color: var(--text-muted); padding: 48px;">
+                <div style="font-size: 3rem; margin-bottom: 16px;">✉️</div>
+                <h3>No lead selected for outreach</h3>
+                <p>Analyze a lead first, then click 'Generate AI Outreach'.</p>
+            </div>
+
+            <div id="outreach-content" class="hidden glass-panel" style="padding: 24px; display: grid; grid-template-columns: 1fr; gap: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 id="out-company-name">Drafting for: ...</h2>
+                    <select id="out-pitch-offer" class="form-control" style="max-width: 250px;" onchange="updateOutreachData()">
+                        <option value="website">Pitch: Website Redesign</option>
+                        <option value="seo">Pitch: SEO & Visibility</option>
+                        <option value="reviews">Pitch: Review Automation</option>
+                    </select>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                    <!-- Email Area -->
+                    <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                        <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px;"><span>📧</span> Email Draft</h3>
+                        <input type="text" id="out-email-sub" class="form-control" style="margin-bottom: 12px;" placeholder="Subject line">
+                        <textarea id="out-email-body" class="form-control" style="height: 250px; resize: none; margin-bottom: 16px;"></textarea>
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn btn-primary" style="flex:1; justify-content: center;" onclick="sendEmail()">Open in Gmail</button>
+                            <button class="btn" onclick="copyText('out-email-body')">Copy</button>
+                        </div>
+                    </div>
+
+                    <!-- WhatsApp Area -->
+                    <div id="out-wa-panel" style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                        <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: #25D366;"><span>📱</span> WhatsApp Draft (Short)</h3>
+                        <textarea id="out-wa-body" class="form-control" style="height: 250px; resize: none; margin-bottom: 16px;"></textarea>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn btn-success" style="flex:1; justify-content: center; font-size:0.8rem;" onclick="sendWAApp()">WA App (7656..)</button>
+                            <button class="btn btn-success" style="flex:1; justify-content: center; font-size:0.8rem;" onclick="sendWAWeb()">WA Web (8763..)</button>
+                            <button class="btn" style="flex:0.5; justify-content: center;" onclick="copyText('out-wa-body')">Copy</button>
+                        </div>
+                    </div>
+
+                    <!-- LinkedIn Area -->
+                    <div id="out-in-panel" style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                        <h3 style="margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: #0077b5;"><span>💼</span> LinkedIn DM</h3>
+                        <textarea id="out-in-body" class="form-control" style="height: 250px; resize: none; margin-bottom: 16px;"></textarea>
+                        <div style="display: flex; gap: 12px;">
+                            <button class="btn btn-primary" style="flex:1; justify-content: center; background: #0077b5;" onclick="sendLinkedIn()">Open LinkedIn</button>
+                            <button class="btn" onclick="copyText('out-in-body')">Copy</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 24px;">
+                    <p style="color: var(--text-muted); margin-bottom: 16px;">Once you've sent the first message, move them to 'Contacted'!</p>
+                    <button class="btn btn-success" onclick="markContacted()">Mark as Contacted</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="crm" class="content-section hidden">
+            <div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end;">
+                <div>
+                    <h1>CRM Pipeline</h1>
+                    <p>Track your leads through the conversion funnel.</p>
+                </div>
+                <button class="btn" onclick="renderKanban()"><span>🔄</span> Refresh Board</button>
+            </div>
+            
+            <div class="kanban-board">
+                <!-- Columns -->
+                <div class="kanban-col" ondragover="allowDrop(event)" ondrop="drop(event, 'New Lead')">
+                    <div class="kanban-header">
+                        <span style="display:flex; align-items:center; gap:8px;">🆕 New Lead</span>
+                        <span class="badge" id="kb-count-new">0</span>
+                    </div>
+                    <div class="kanban-body" id="kb-col-new"></div>
+                </div>
+
+                <div class="kanban-col" ondragover="allowDrop(event)" ondrop="drop(event, 'Contacted')">
+                    <div class="kanban-header">
+                        <span style="display:flex; align-items:center; gap:8px; color:var(--warning);">✉️ Contacted</span>
+                        <span class="badge" id="kb-count-contacted">0</span>
+                    </div>
+                    <div class="kanban-body" id="kb-col-contacted"></div>
+                </div>
+
+                <div class="kanban-col" ondragover="allowDrop(event)" ondrop="drop(event, 'Replied')">
+                    <div class="kanban-header">
+                        <span style="display:flex; align-items:center; gap:8px; color:var(--accent-cyan);">💬 Replied</span>
+                        <span class="badge" id="kb-count-replied">0</span>
+                    </div>
+                    <div class="kanban-body" id="kb-col-replied"></div>
+                </div>
+
+                <div class="kanban-col" ondragover="allowDrop(event)" ondrop="drop(event, 'Call Booked')">
+                    <div class="kanban-header">
+                        <span style="display:flex; align-items:center; gap:8px; color:#a855f7;">📞 Call Booked</span>
+                        <span class="badge" id="kb-count-booked">0</span>
+                    </div>
+                    <div class="kanban-body" id="kb-col-booked"></div>
+                </div>
+
+                <div class="kanban-col" ondragover="allowDrop(event)" ondrop="drop(event, 'Client Closed')">
+                    <div class="kanban-header">
+                        <span style="display:flex; align-items:center; gap:8px; color:var(--success);">💰 Client Closed</span>
+                        <span class="badge" id="kb-count-closed">0</span>
+                    </div>
+                    <div class="kanban-body" id="kb-col-closed"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="analytics" class="content-section hidden">
+            <div class="section-header">
+                <h1>Analytics & Performance</h1>
+                <p>Track your outreach success rate and pipeline health.</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+                <div class="glass-panel" style="padding: 24px;">
+                    <h3 style="margin-bottom: 24px;">Conversion Funnel</h3>
+                    <div style="display: flex; flex-direction: column; gap: 16px;" id="funnel-container">
+                        <!-- Funnel Bars -->
+                    </div>
+                </div>
+
+                <div class="glass-panel" style="padding: 24px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+                    <h3 style="margin-bottom: 24px;">Lead Quality Breakdown</h3>
+                    <div style="position:relative; width: 200px; height: 200px; border-radius: 50%; background: conic-gradient(var(--success) 0% 25%, var(--accent-primary) 25% 75%, rgba(255,255,255,0.1) 75% 100%); margin-bottom: 24px; box-shadow: 0 0 30px rgba(0,0,0,0.5);">
+                        <div style="position:absolute; top:20px; left:20px; right:20px; bottom:20px; background:var(--bg-dark); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-direction:column;">
+                            <span style="font-size:2rem; font-weight:bold;" id="chart-total">0</span>
+                            <span style="color:var(--text-muted); font-size:0.8rem;">Total Leads</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:16px; font-size:0.9rem;">
+                        <span style="display:flex; align-items:center; gap:4px;"><div style="width:12px;height:12px;background:var(--success);border-radius:3px;"></div> High Intent</span>
+                        <span style="display:flex; align-items:center; gap:4px;"><div style="width:12px;height:12px;background:var(--accent-primary);border-radius:3px;"></div> Standard</span>
+                        <span style="display:flex; align-items:center; gap:4px;"><div style="width:12px;height:12px;background:rgba(255,255,255,0.1);border-radius:3px;"></div> Low Data</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Tab Navigation Logic
+        const navItems = document.querySelectorAll('.nav-item');
+        const sections = document.querySelectorAll('.content-section');
+
+        function switchTab(targetId) {
+            // Update active nav
+            navItems.forEach(item => {
+                if (item.dataset.target === targetId) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+
+            // Update visible section
+            sections.forEach(sec => {
+                if (sec.id === targetId) {
+                    sec.classList.remove('hidden');
+                } else {
+                    sec.classList.add('hidden');
+                }
+            });
+        }
+
+        // Event Listeners for tabs
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                switchTab(item.dataset.target);
+            });
+        });
+
+        // Initialize Global State
+        let db = JSON.parse(localStorage.getItem('helio_leads')) || [];
+
+        function saveDB() {
+            localStorage.setItem('helio_leads', JSON.stringify(db));
+            updateDashboardStats();
+        }
+
+        function updateDashboardStats() {
+            document.getElementById('stat-total-leads').innerText = db.length;
+            document.getElementById('stat-contacted').innerText = db.filter(l => l.status === 'Contacted').length;
+            document.getElementById('stat-replied').innerText = db.filter(l => l.status === 'Replied').length;
+            document.getElementById('stat-closed').innerText = db.filter(l => l.status === 'Client Closed').length;
+
+            renderFollowUps();
+        }
+
+        function renderFollowUps() {
+            const container = document.getElementById('dash-followups');
+            const contactedLeads = db.filter(l => l.status === 'Contacted' || l.status === 'Replied');
+            
+            if(contactedLeads.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 0.9rem;">No pending follow-ups!</div>`;
+                return;
+            }
+
+            container.innerHTML = contactedLeads.slice(0, 5).map(lead => `
+                <div style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; border-left: 3px solid var(--warning); display:flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.95rem;">${lead.company}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Status: ${lead.status}</div>
+                    </div>
+                    <button class="btn btn-icon" style="font-size: 0.8rem;" onclick="switchTab('database')">View</button>
+                </div>
+            `).join('');
+        }
+
+        // CSV Export Logic
+        function exportToCSV() {
+            if(db.length === 0) return alert("Your database is empty! Discover some leads first.");
+            const headers = ["Company", "Website", "Email", "Phone", "Status", "Rating", "Reviews"];
+            const rows = db.map(l => [
+                `"${l.company}"`, `"${l.website}"`, `"${l.email}"`, `"${l.phone}"`, `"${l.status}"`, `"${l.rating}"`, `"${l.reviews}"`
+            ].join(','));
+            
+            const csvContent = "data:text/csv;charset=utf-8," + headers.join(',') + "\\n" + rows.join('\\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "HelioGrowthAI_Leads.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Confetti Engine
+        function fireConfetti() {
+            const colors = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#a855f7'];
+            for(let i=0; i<80; i++) {
+                const conf = document.createElement('div');
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.width = Math.random() * 8 + 6 + 'px';
+                conf.style.height = Math.random() * 8 + 6 + 'px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.zIndex = '9999';
+                conf.style.pointerEvents = 'none';
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                document.body.appendChild(conf);
+                
+                const duration = Math.random() * 3 + 2;
+                conf.animate([
+                    { transform: `translate3d(0, 0, 0) rotate(0deg)`, opacity: 1 },
+                    { transform: `translate3d(${Math.random()*400 - 200}px, 100vh, 0) rotate(${Math.random()*720}deg)`, opacity: 0 }
+                ], { duration: duration * 1000, easing: 'cubic-bezier(.37,0,.63,1)' });
+                
+                setTimeout(() => conf.remove(), duration * 1000);
+            }
+        }
+
+        // Init
+        updateDashboardStats();
+
+        // ------------------ LEAD DISCOVERY LOGIC ------------------
+        let tempDiscoveredLeads = [];
+
+        function startDiscovery() {
+            const niche = document.getElementById('disc-niche').value;
+            const location = document.getElementById('disc-location').value;
+            const count = parseInt(document.getElementById('disc-count').value);
+            
+            if(!niche || !location) return alert("Please fill both Niche and Location.");
+            
+            // UI transitions
+            const sBtnText = document.getElementById('disc-btn-text');
+            const sBtnIcon = document.getElementById('disc-btn-icon');
+            sBtnText.innerText = "Scanning...";
+            sBtnIcon.innerText = "⏳";
+            
+            document.getElementById('discovery-status').classList.add('hidden');
+            document.getElementById('discovery-results').classList.add('hidden');
+            document.getElementById('discovery-loader').classList.remove('hidden');
+            document.getElementById('save-leads-btn').classList.add('hidden');
+            
+            tempDiscoveredLeads = [];
+            document.getElementById('discovery-results').innerHTML = '';
+            
+            const isIndian = location.toLowerCase().includes('india') || location.toLowerCase().includes('mumbai') || location.toLowerCase().includes('delhi');
+            
+            // Simulate processing steps
+            const loaderText = document.getElementById('loader-text');
+            let steps = [
+                `Searching Google Maps for "${niche} in ${location}"...`,
+                `Extracting business profiles...`,
+                `Analyzing websites and contact data...`,
+                `Classifying leads and fetching social links...`,
+                `Finalizing payload...`
+            ];
+            
+            let stepDelay = 800;
+            steps.forEach((step, idx) => {
+                setTimeout(() => {
+                    loaderText.innerText = step;
+                }, idx * stepDelay);
+            });
+            
+            setTimeout(() => {
+                generateMockLeads(niche, location, count, isIndian);
+                renderDiscoveredLeads();
+                
+                document.getElementById('discovery-loader').classList.add('hidden');
+                document.getElementById('discovery-results').classList.remove('hidden');
+                document.getElementById('save-leads-btn').classList.remove('hidden');
+                
+                sBtnText.innerText = "Start Discovery Engine";
+                sBtnIcon.innerText = "🔍";
+            }, steps.length * stepDelay + 500);
+        }
+
+        function generateMockLeads(niche, location, count, isIndian) {
+            const firstNames = ["Apex", "Elite", "Prime", "Summit", "Crescent", "Nova", "Pro", "Global", "Local"];
+            const indianPhones = ["+91 98", "+91 99", "+91 97", "+91 88", "+91 70"];
+            const intlPhones = ["+1 (555)", "+44 79", "+61 4", "+1 (202)"];
+            
+            for(let i=0; i<count; i++) {
+                const nameBase = firstNames[Math.floor(Math.random()*firstNames.length)];
+                const cName = `${nameBase} ${niche} ${Math.floor(Math.random()*100)}`;
+                const hasWebsite = Math.random() > 0.3; // 70% have website
+                const rating = (Math.random() * 2 + 3).toFixed(1); // 3.0 to 5.0
+                const reviews = Math.floor(Math.random() * 150);
+                
+                let phone = "N/A";
+                if(Math.random() > 0.2) {
+                    const prefix = isIndian ? indianPhones[Math.floor(Math.random()*indianPhones.length)] : intlPhones[Math.floor(Math.random()*intlPhones.length)];
+                    phone = `${prefix} ${Math.floor(Math.random()*8999999 + 1000000)}`;
+                }
+
+                const tag = isIndian ? "INDIAN" : "INTERNATIONAL";
+                const badgeClass = isIndian ? "badge-indian" : "badge-intl";
+
+                const hasInsta = Math.random() > 0.4;
+                const hasLinkedIn = Math.random() > 0.5;
+                const hasFB = Math.random() > 0.3;
+
+                tempDiscoveredLeads.push({
+                    id: 'lead_' + Date.now() + Math.floor(Math.random()*1000),
+                    company: cName,
+                    website: hasWebsite ? `www.${cName.toLowerCase().replace(/\s+/g, '')}.com` : "❌",
+                    email: hasWebsite && Math.random() > 0.3 ? `contact@${cName.toLowerCase().replace(/\s+/g, '')}.com` : "❌",
+                    phone: phone !== "N/A" ? phone : "❌",
+                    googleLink: `https://maps.google.com/?q=${encodeURIComponent(cName)}`,
+                    rating: parseFloat(rating),
+                    reviews: reviews,
+                    tag: tag,
+                    badgeClass: badgeClass,
+                    instagram: hasInsta ? `https://instagram.com/${cName.toLowerCase().replace(/\s+/g, '')}` : "❌",
+                    linkedin: hasLinkedIn ? `https://linkedin.com/company/${cName.toLowerCase().replace(/\s+/g, '')}` : "❌",
+                    facebook: hasFB ? `https://facebook.com/${cName.toLowerCase().replace(/\s+/g, '')}` : "❌",
+                    status: 'New Lead'
+                });
+            }
+        }
+
+        function renderDiscoveredLeads() {
+            const container = document.getElementById('discovery-results');
+            container.innerHTML = '';
+            
+            tempDiscoveredLeads.forEach(lead => {
+                const isHigh = lead.phone !== "❌" && lead.instagram !== "❌" && lead.linkedin !== "❌";
+                const highBadge = isHigh ? `<span class="badge badge-high" style="margin-left:8px;">🔥 HIGH CONTACTABLE</span>` : '';
+                
+                const card = document.createElement('div');
+                card.style.cssText = `
+                    background: rgba(0,0,0,0.2);
+                    border: 1px solid rgba(255,255,255,0.05);
+                    border-radius: 8px;
+                    padding: 16px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                `;
+                
+                card.innerHTML = `
+                    <div>
+                        <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 4px;">
+                            ${lead.company} 
+                            <span class="badge ${lead.badgeClass}" style="margin-left:8px; font-size: 0.65rem;">${lead.tag}</span>
+                            ${highBadge}
+                        </div>
+                        <div style="color: var(--text-muted); font-size: 0.85rem; display: flex; gap: 16px; flex-wrap: wrap;">
+                            <span>⭐ ${lead.rating} (${lead.reviews} revs)</span>
+                            <span>🌐 ${lead.website !== "❌" ? "Website ✅" : "No Website ❌"}</span>
+                            <span>📞 ${lead.phone !== "❌" ? "Phone ✅" : "No Phone ❌"}</span>
+                            <span>📧 ${lead.email !== "❌" ? "Email ✅" : "No Email ❌"}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function saveDiscoveredLeads() {
+            db = [...db, ...tempDiscoveredLeads];
+            saveDB();
+            renderTable();
+            alert(`✅ Successfully added ${tempDiscoveredLeads.length} leads to the database!`);
+            switchTab('database');
+            tempDiscoveredLeads = []; // clear temp
+        }    
+
+        // ------------------ DATABASE LOGIC ------------------
+        function renderTable() {
+            const tbody = document.getElementById('db-tbody');
+            const searchQ = document.getElementById('db-search').value.toLowerCase();
+            const filterS = document.getElementById('db-filter-status').value;
+            
+            tbody.innerHTML = '';
+            
+            if(db.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--text-muted);">No leads found. Go to 'Lead Discovery' to find some!</td></tr>`;
+                return;
+            }
+
+            db.forEach(lead => {
+                // Filter logic
+                if(searchQ && !lead.company.toLowerCase().includes(searchQ)) return;
+                if(filterS !== 'All' && lead.status !== filterS) return;
+
+                const isHigh = lead.phone !== "❌" && lead.instagram !== "❌" && lead.linkedin !== "❌";
+                const highBadge = isHigh ? `<div style="margin-top:4px;"><span class="badge badge-high" style="font-size:0.6rem;">🔥 HIGH CONTACTABLE</span></div>` : '';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight: 500;">${lead.company}</div>
+                        ${highBadge}
+                    </td>
+                    <td><span class="badge ${lead.badgeClass}">${lead.tag}</span></td>
+                    <td>
+                        <div style="display:flex; gap: 8px;">
+                            ${lead.website !== "❌" ? `<a href="https://${lead.website}" target="_blank" class="btn-icon" title="Website">🌐</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">🌐</span>`}
+                            ${lead.email !== "❌" ? `<a href="https://mail.google.com/mail/?view=cm&fs=1&to=${lead.email}" target="_blank" class="btn-icon" title="Email via Gmail">📧</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">📧</span>`}
+                            ${lead.phone !== "❌" ? `<a href="${lead.tag === 'INDIAN' ? `https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}` : `tel:${lead.phone}`}" target="_blank" class="btn-icon" title="Phone: ${lead.phone}">📞</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">📞</span>`}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap: 8px;">
+                            ${lead.linkedin !== "❌" ? `<a href="${lead.linkedin}" target="_blank" class="btn-icon" title="LinkedIn">💼</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">💼</span>`}
+                            ${lead.instagram !== "❌" ? `<a href="${lead.instagram}" target="_blank" class="btn-icon" title="Instagram">📸</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">📸</span>`}
+                            ${lead.facebook !== "❌" ? `<a href="${lead.facebook}" target="_blank" class="btn-icon" title="Facebook">📘</a>` : `<span class="btn-icon" style="opacity:0.3; cursor:not-allowed;">📘</span>`}
+                        </div>
+                    </td>
+                    <td>
+                        <select class="status-select" onchange="updateLeadStatus('${lead.id}', this.value)">
+                            <option value="New Lead" ${lead.status === 'New Lead' ? 'selected' : ''}>New Lead</option>
+                            <option value="Contacted" ${lead.status === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                            <option value="Replied" ${lead.status === 'Replied' ? 'selected' : ''}>Replied</option>
+                            <option value="Call Booked" ${lead.status === 'Call Booked' ? 'selected' : ''}>Call Booked</option>
+                            <option value="Client Closed" ${lead.status === 'Client Closed' ? 'selected' : ''}>Client Closed</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="openAnalysis('${lead.id}')">Analyze</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateLeadStatus(id, newStatus) {
+            const lead = db.find(l => l.id === id);
+            if(lead) {
+                lead.status = newStatus;
+                saveDB();
+            }
+        }
+
+        function openAnalysis(id) {
+            // we will build this soon
+            switchTab('analysis');
+            analyzeLead(id);
+        }
+
+        // ------------------ ANALYSIS LOGIC ------------------
+        let currentLeadId = null;
+
+        function analyzeLead(id) {
+            currentLeadId = id;
+            const lead = db.find(l => l.id === id);
+            if(!lead) return;
+
+            document.getElementById('no-analysis-state').classList.add('hidden');
+            const cont = document.getElementById('analysis-content');
+            cont.classList.remove('hidden');
+
+            document.getElementById('an-company-name').innerText = lead.company;
+            document.getElementById('an-badge').innerHTML = `<span class="badge ${lead.badgeClass}">${lead.tag}</span>`;
+
+            // Calculate mock scores based on data
+            let webScore = lead.website !== "❌" ? 85 : 15;
+            let trustScore = Math.min(100, (lead.rating / 5) * 50 + (lead.reviews > 50 ? 50 : lead.reviews));
+            let visScore = (lead.instagram !== "❌" ? 33 : 0) + (lead.linkedin !== "❌" ? 33 : 0) + (lead.facebook !== "❌" ? 34 : 0);
+            if(visScore === 0) visScore = 10; // base
+
+            // Update UI bars
+            setTimeout(() => {
+                document.getElementById('score-web-bar').style.width = webScore + '%';
+                document.getElementById('score-web-val').innerText = Math.round(webScore) + '/100';
+                
+                document.getElementById('score-trust-bar').style.width = trustScore + '%';
+                document.getElementById('score-trust-val').innerText = Math.round(trustScore) + '/100';
+                
+                document.getElementById('score-vis-bar').style.width = visScore + '%';
+                document.getElementById('score-vis-val').innerText = Math.round(visScore) + '/100';
+            }, 100);
+
+            // Issues list
+            const issues = [];
+            if(lead.website === "❌") issues.push("No official website found.");
+            if(lead.rating < 4.0 && lead.rating > 0) issues.push(`Poor Google Rating (${lead.rating}⭐) is killing conversions.`);
+            if(lead.reviews < 20) issues.push(`Low review count (${lead.reviews}) reduces trust against competitors.`);
+            if(visScore < 40) issues.push("Almost invisible on major social media platforms.");
+
+            const ul = document.getElementById('an-issues-list');
+            ul.innerHTML = issues.length > 0 
+                ? issues.map(i => `<li>${i}</li>`).join('') 
+                : `<li style="color: var(--success);">Looking surprisingly solid! Target growth over fixing basics.</li>`;
+
+            // Math for leads lost (mock formula)
+            let penalty = (100 - webScore) + (100 - trustScore) + (100 - visScore);
+            let lost = Math.floor(penalty * 0.4);
+            
+            // Animate counter
+            let c = 0;
+            let el = document.getElementById('an-leads-lost');
+            let i = setInterval(() => {
+                c += Math.ceil(lost/20);
+                if(c >= lost) { c = lost; clearInterval(i); }
+                el.innerText = c;
+            }, 50);
+        }
+
+        // ------------------ OUTREACH LOGIC ------------------
+        function generateOutreach() {
+            if(!currentLeadId) return;
+            switchTab('outreach');
+            document.getElementById('no-outreach-state').classList.add('hidden');
+            document.getElementById('outreach-content').classList.remove('hidden');
+            updateOutreachData();
+        }
+
+        function updateOutreachData() {
+            const lead = db.find(l => l.id === currentLeadId);
+            if(!lead) return;
+
+            const pitchOffer = document.getElementById('out-pitch-offer').value;
+            document.getElementById('out-company-name').innerText = `Drafting for: ${lead.company}`;
+
+            let problem = "";
+            let solution = "";
+
+            if(pitchOffer === "website") {
+                problem = lead.website === "❌" ? "you don't have an active website" : "your website could be converting significantly more visitors";
+                solution = "I design high-converting landing pages specifically for local businesses.";
+            } else if (pitchOffer === "seo") {
+                problem = lead.rating < 4.8 ? `your Google ranking might be costing you customers` : `your online visibility could be much stronger`;
+                solution = "I help businesses dominate local search and capture all the organic traffic.";
+            } else if (pitchOffer === "reviews") {
+                problem = `you only have ${lead.reviews} reviews on Google Maps right now`;
+                solution = "I set up an automated system that turns your past customers into 5-star reviews on autopilot.";
+            }
+
+            // Email
+            const subject = `Quick question about ${lead.company} 🚀`;
+            const emBody = `Hi ${lead.company} Team,\n\nI was looking for businesses in your area on Google Maps and came across your listing. I noticed that ${problem}.\n\nThis means you're likely losing highly qualified leads to your competitors every single month.\n\n${solution}\n\nWould you be open to a quick 5-minute chat to see exactly how this works? No pressure either way.\n\nBest,\nYour Name`;
+            
+            document.getElementById('out-email-sub').value = subject;
+            document.getElementById('out-email-body').value = emBody;
+
+            // WhatsApp (Indian only check is conceptual, but we populate anyway based on phone presence)
+            if(lead.tag === "INDIAN" || lead.phone !== "❌") {
+                document.getElementById('out-wa-panel').style.opacity = "1";
+                document.getElementById('out-wa-body').value = `Hi ${lead.company}! 👋\n\nI also sent you an email 😊\n\nI was checking your Google Maps listing and noticed ${problem}.\n\n${solution}\n\nAre you open to a quick chat about fixing this to get more customers?`;
+            } else {
+                document.getElementById('out-wa-panel').style.opacity = "0.5";
+                document.getElementById('out-wa-body').value = "No phone number available for this lead.";
+            }
+
+            // LinkedIn
+            if(lead.linkedin !== "❌") {
+                document.getElementById('out-in-panel').style.opacity = "1";
+                document.getElementById('out-in-body').value = `Hi!\n\nI was impressed by ${lead.company}'s growth, but noticed ${problem}.\n\n${solution}\n\nOpen to connecting?\n\n- HelioGrowthAI Team\n🔗 www.linkedin.com/in/helio-growth-ai`;
+            } else {
+                document.getElementById('out-in-panel').style.opacity = "0.5";
+                document.getElementById('out-in-body').value = "No LinkedIn profile found for this lead.";
+            }
+        }
+
+        function copyText(elemId) {
+            const el = document.getElementById(elemId);
+            el.select();
+            document.execCommand('copy');
+            alert('Copied to clipboard!');
+        }
+
+        function sendEmail() {
+            const lead = db.find(l => l.id === currentLeadId);
+            if(lead && lead.email !== "❌") {
+                const sub = encodeURIComponent(document.getElementById('out-email-sub').value);
+                const body = encodeURIComponent(document.getElementById('out-email-body').value);
+                window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${lead.email}&su=${sub}&body=${body}`);
+            } else {
+                alert("No email address available for this lead.");
+            }
+        }
+
+        function sendWAApp() {
+            const lead = db.find(l => l.id === currentLeadId);
+            if(lead && lead.phone !== "❌") {
+                const phone = lead.phone.replace(/[^0-9]/g, '');
+                const text = encodeURIComponent(document.getElementById('out-wa-body').value);
+                window.open(`whatsapp://send?phone=${phone}&text=${text}`);
+            } else {
+                alert("No phone available.");
+            }
+        }
+
+        function sendWAWeb() {
+            const lead = db.find(l => l.id === currentLeadId);
+            if(lead && lead.phone !== "❌") {
+                const phone = lead.phone.replace(/[^0-9]/g, '');
+                const text = encodeURIComponent(document.getElementById('out-wa-body').value);
+                window.open(`https://web.whatsapp.com/send?phone=${phone}&text=${text}`);
+            } else {
+                alert("No phone available.");
+            }
+        }
+
+        function sendLinkedIn() {
+            const lead = db.find(l => l.id === currentLeadId);
+            if(lead && lead.linkedin !== "❌") {
+                window.open(lead.linkedin);
+            } else {
+                alert("No LinkedIn URL available.");
+            }
+        }
+
+        // ------------------ KANBAN LOGIC ------------------
+        function renderKanban() {
+            const cols = {
+                'New Lead': document.getElementById('kb-col-new'),
+                'Contacted': document.getElementById('kb-col-contacted'),
+                'Replied': document.getElementById('kb-col-replied'),
+                'Call Booked': document.getElementById('kb-col-booked'),
+                'Client Closed': document.getElementById('kb-col-closed')
+            };
+            
+            const counts = { 'New Lead': 0, 'Contacted': 0, 'Replied': 0, 'Call Booked': 0, 'Client Closed': 0 };
+
+            Object.values(cols).forEach(col => col.innerHTML = '');
+
+            db.forEach(lead => {
+                const status = lead.status;
+                if(!cols[status]) return;
+                
+                counts[status]++;
+
+                const card = document.createElement('div');
+                card.className = 'kanban-card';
+                card.draggable = true;
+                card.id = `kb-card-${lead.id}`;
+                card.ondragstart = (e) => drag(e, lead.id);
+
+                card.innerHTML = `
+                    <div style="font-weight: 600; margin-bottom: 8px;">${lead.company}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">${lead.tag} • ${lead.rating}⭐</div>
+                    
+                    <div style="display:flex; gap: 8px; justify-content: space-between;">
+                        <div>
+                            ${lead.email !== "❌" ? `<span title="Email" style="opacity:0.8;">📧</span>` : ''}
+                            ${lead.phone !== "❌" ? `<span title="Phone" style="opacity:0.8;">📞</span>` : ''}
+                            ${lead.linkedin !== "❌" ? `<span title="LinkedIn" style="opacity:0.8;">💼</span>` : ''}
+                        </div>
+                        <button class="btn btn-icon" style="padding: 2px 6px; font-size:0.75rem;" onclick="openAnalysis('${lead.id}')">Analyze</button>
+                    </div>
+                `;
+
+                cols[status].appendChild(card);
+            });
+
+            document.getElementById('kb-count-new').innerText = counts['New Lead'];
+            document.getElementById('kb-count-contacted').innerText = counts['Contacted'];
+            document.getElementById('kb-count-replied').innerText = counts['Replied'];
+            document.getElementById('kb-count-booked').innerText = counts['Call Booked'];
+            document.getElementById('kb-count-closed').innerText = counts['Client Closed'];
+        }
+
+        // Drag & Drop
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev, id) {
+            ev.dataTransfer.setData("text", id);
+        }
+
+        function drop(ev, newStatus) {
+            ev.preventDefault();
+            const id = ev.dataTransfer.getData("text");
+            updateLeadStatus(id, newStatus);
+            renderKanban();
+            
+            // Fire confetti on client closed
+            if(newStatus === 'Client Closed') {
+                fireConfetti();
+            }
+        }
+
+        // ------------------ ANALYTICS LOGIC ------------------
+        function renderAnalytics() {
+            const total = db.length;
+            document.getElementById('chart-total').innerText = total;
+
+            const counts = { 'New Lead': 0, 'Contacted': 0, 'Replied': 0, 'Call Booked': 0, 'Client Closed': 0 };
+            db.forEach(l => { if(counts[l.status] !== undefined) counts[l.status]++; });
+
+            // Funnel processing (accumulative drop-off)
+            const contacted = counts['Contacted'] + counts['Replied'] + counts['Call Booked'] + counts['Client Closed'];
+            const replied = counts['Replied'] + counts['Call Booked'] + counts['Client Closed'];
+            const booked = counts['Call Booked'] + counts['Client Closed'];
+            const closed = counts['Client Closed'];
+
+            const funnelData = [
+                { label: 'Total Leads', val: total, color: 'rgba(255,255,255,0.2)' },
+                { label: 'Contacted', val: contacted, color: 'var(--warning)' },
+                { label: 'Replied', val: replied, color: 'var(--accent-cyan)' },
+                { label: 'Meetings Booked', val: booked, color: '#a855f7' },
+                { label: 'Clients Closed', val: closed, color: 'var(--success)' }
+            ];
+
+            const container = document.getElementById('funnel-container');
+            container.innerHTML = '';
+            
+            const maxVal = total > 0 ? total : 1;
+
+            funnelData.forEach(item => {
+                const pct = (item.val / maxVal) * 100;
+                container.innerHTML += `
+                    <div>
+                        <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:4px;">
+                            <span>${item.label}</span>
+                            <span style="font-weight:600;">${item.val}</span>
+                        </div>
+                        <div class="progress-container" style="height:24px; margin-top:0;">
+                            <div class="progress-bar" style="width: ${pct}%; background: ${item.color};"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Hook into Tab Switch to lazily render heavy UI
+        const originalSwitchTab = switchTab;
+        switchTab = function(targetId) {
+            originalSwitchTab(targetId);
+            if(targetId === 'crm') renderKanban();
+            if(targetId === 'analytics') renderAnalytics();
+        };
+
+    </script>
+</body>
+</html>
